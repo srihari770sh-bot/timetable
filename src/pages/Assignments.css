@@ -1,0 +1,45 @@
+.assignments-page {}
+.assign-stats { display: flex; gap: 8px; margin-bottom: 16px; }
+.assign-filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.assign-filters select { width: auto; min-width: 140px; }
+
+.assign-form .form-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.assign-form .form-group { display: flex; flex-direction: column; gap: 4px; }
+.assign-form .form-group.full { grid-column: 1 / -1; }
+.assign-form label { font-size: var(--font-size-sm); font-weight: 500; color: var(--text-secondary); }
+
+.assign-list { display: flex; flex-direction: column; gap: 10px; }
+.assign-card { padding: 18px 20px; transition: all var(--transition-base); }
+.assign-card.done { opacity: 0.6; }
+.assign-card.done h4 { text-decoration: line-through; }
+.assign-card.overdue { border-left: 3px solid var(--danger); }
+
+.assign-top { display: flex; align-items: flex-start; gap: 14px; }
+.check-btn {
+  font-size: 24px; color: var(--text-tertiary); background: none;
+  flex-shrink: 0; padding: 0; margin-top: 2px; transition: color var(--transition-fast);
+}
+.check-btn:hover { color: var(--accent); }
+.check-btn.checked { color: var(--success); }
+.assign-info { flex: 1; }
+.assign-info h4 { font-size: var(--font-size-md); font-weight: 600; margin-bottom: 4px; }
+.assign-desc { font-size: var(--font-size-sm); color: var(--text-secondary); margin-bottom: 8px; }
+.assign-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag-overdue { background: var(--danger-light); color: #991b1b; }
+
+.assign-progress { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-left: 38px; }
+.progress-slider {
+  flex: 1; height: 6px; -webkit-appearance: none; appearance: none;
+  background: var(--bg-tertiary); border-radius: 3px; outline: none;
+}
+.progress-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 2px solid white; box-shadow: var(--shadow-sm);
+}
+.progress-label { font-size: var(--font-size-sm); font-weight: 600; color: var(--accent); min-width: 36px; text-align: right; }
+
+@media (max-width: 480px) {
+  .assign-form .form-grid { grid-template-columns: 1fr; }
+}

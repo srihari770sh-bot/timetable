@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineMagnifyingGlass, HiOutlineFunnel, HiOutlineXMark } from 'react-icons/hi2';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { generateId, PRIORITIES } from '../utils/helpers';
+import './Assignments.css';
+
+const CATEGORIES = ['Math', 'Science', 'English', 'History', 'Programming', 'Other'];
+
+export default function Assignments({ toast }) {
+  const [assignments, setAssignments] = useLocalStorage('sp_assignments', []);
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filterPriority, setFilterPriority] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
+
+  const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [priority, setPriority] = useState('medium');
+  const [category, setCategory] = useState('Other');
+  const [estTime, setEstTime] = useState('60');
+  const [tags, setTags] = useState('');
+
+  const addAssignment = () => {
+    if (!title.trim()) return;
+    const a = {
+      id: generateId(), title: title.trim(), description: desc, dueDate, priority, category,
+      estimatedTime: parseInt(estTime), tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+      completed: false, progress: 0, createdAt: new Date().toISOString()
+    };
+    setAssignments([...assignments, a]);
+    setTitle(''); setDesc(''); setDueDate(''); setTags(''); setShowForm(false);
+    toast?.success('Assignment added!');
+  };
+
+  const toggleComplete = (id) => {
+    setAssignments(assignments.map(a => a.id === id ? { ...a, completed: !a.completed, progress: a.completed ? a.progress : 100 } : a));
+  };
+
+  const deleteAssignment = (id) => {
+    setAssignments(assignments.filter(a => a.id !== id));
+    toast?.success('Assignment deleted');
+  };
+
+  const updateProgress = (id, progress) => {
+    setAssignments(assignments.map(a => a.id === id ? { ...a, progress: parseInt(progress) } : a));
+  };
+
+  let filtered = [...assignments];
+  if (search) filtered = filtered.filter(a => a.title.toLowerCase().includes(search.toLowerCase()));
+  if (filterPriority !== 'all') filtered = filtered.filter(a => a.priority === filterPriority);
+  if (filterStatus === 'pending') filtered = filtered.filter(a => !a.completed);
+  if (filterStatus === 'done') filtered = filtered.filter(a => a.completed);
+  filtered.sort((a, b) => new Date(a.dueDate || '9999') - new Date(b.dueDate || '9999'));
+
+  const completedCount = assignments.filter(a => a.completed).length;
+  const totalPct = assignments.length ? Math.round((completedCount / assignments.length) * 100) : 0;
+
+  return (
+    <div className="assignments-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Assignment Tracker</h1>
+          <p className="page-subtitle">Track all your assignments and homework</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}><HiOutlinePlus /> New Assignment</button>
+      </div>
+
+      {/* Stats Row */}
+      <div className="assign-stats">
+        <div className="pill">{assignments.length} total</div>
+        <div className="pill pill-success">{completedCount} done</div>
+        <div className="pill pill-accent">{totalPct}% complete</div>
+      </div>
+
+      {/* Progress */}
+      {assignments.length > 0 && (
+        <div className="progress-bar" style={{ marginBottom: 20 }}>
+          <div className="progress-bar-fill" style={{ width: `${totalPct}%` }} />
+        </div>
+      )}
+
+      {/* Search & Filters */}
+      <div className="assign-filters">
+        <div className="topbar-search" style={{ maxWidth: 300 }}>
+          <HiOutlineMagnifyingGlass className="topbar-search-icon" />
+          <input placeholder="Search assignments..." value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)} style={{ width: 'auto' }}>
+          <option value="all">All Priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ width: 'auto' }}>
+          <option value="all">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="done">Completed</option>
+        </select>
+      </div>
+
+      {/* Add Form */}
+      {showForm && (
+        <div className="card assign-form animate-scale-in">
+          <h3 style={{ marginBottom: 16 }}>New Assignment</h3>
+          <div className="form-grid">
+            <div className="form-group full">
+              <label>Title *</label>
+              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Assignment title" />
+            </div>
+            <div className="form-group full">
+              <label>Description</label>
+              <textarea value={desc} onChange={e => setDesc(e.target.value)} placeholder="Details..." rows={2} />
+            </div>
+            <div className="form-group">
+              <label>Due Date</label>
+              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Priority</label>
+              <select value={priority} onChange={e => setPriority(e.target.value)}>
+                <option value="high">🔴 High</option>
+                <option value="medium">🟡 Medium</option>
+                <option value="low">🟢 Low</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Category</label>
+              <select value={category} onChange={e => setCategory(e.target.value)}>
+                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Est. Time (min)</label>
+              <input type="number" value={estTime} onChange={e => setEstTime(e.target.value)} min="5" />
+            </div>
+            <div className="form-group full">
+              <label>Tags (comma-separated)</label>
+              <input value={tags} onChange={e => setTags(e.target.value)} placeholder="homework, chapter-5" />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 10, marginTop: 16, justifyContent: 'flex-end' }}>
+            <button className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={addAssignment}>Add Assignment</button>
+          </div>
+        </div>
+      )}
+
+      {/* Assignments List */}
+      <div className="assign-list">
+        {filtered.length === 0 ? (
+          <div className="empty-state card">
+            <h3>No assignments found</h3>
+            <p>Create your first assignment to get started</p>
+          </div>
+        ) : (
+          filtered.map(a => {
+            const overdue = a.dueDate && !a.completed && new Date(a.dueDate) < new Date();
+            return (
+              <div key={a.id} className={`assign-card card ${a.completed ? 'done' : ''} ${overdue ? 'overdue' : ''}`}>
+                <div className="assign-top">
+                  <button className={`check-btn ${a.completed ? 'checked' : ''}`} onClick={() => toggleComplete(a.id)}>
+                    <HiOutlineCheckCircle />
+                  </button>
+                  <div className="assign-info">
+                    <h4>{a.title}</h4>
+                    {a.description && <p className="assign-desc">{a.description}</p>}
+                    <div className="assign-meta">
+                      <span className={`badge badge-${a.priority === 'high' ? 'danger' : a.priority === 'medium' ? 'warning' : 'success'}`}>{PRIORITIES[a.priority]?.label}</span>
+                      <span className="tag">{a.category}</span>
+                      {a.dueDate && <span className={`tag ${overdue ? 'tag-overdue' : ''}`}>📅 {new Date(a.dueDate).toLocaleDateString()}</span>}
+                      {a.tags?.map(t => <span key={t} className="tag">#{t}</span>)}
+                    </div>
+                  </div>
+                  <button className="btn btn-icon" onClick={() => deleteAssignment(a.id)}><HiOutlineTrash /></button>
+                </div>
+                <div className="assign-progress">
+                  <input type="range" min="0" max="100" value={a.progress} onChange={e => updateProgress(a.id, e.target.value)} className="progress-slider" />
+                  <span className="progress-label">{a.progress}%</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,51 @@
+.timer-page { max-width: 600px; margin: 0 auto; text-align: center; }
+
+.timer-tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 20px; }
+.pomo-modes { display: flex; gap: 8px; justify-content: center; margin-bottom: 24px; }
+.pomo-mode-btn {
+  padding: 8px 16px; border-radius: var(--radius-full);
+  background: var(--bg-tertiary); color: var(--text-secondary);
+  font-size: var(--font-size-sm); font-weight: 500;
+  transition: all var(--transition-fast);
+}
+.pomo-mode-btn.active { background: var(--accent); color: white; }
+
+.countdown-input {
+  display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 20px;
+}
+.countdown-input input { width: 80px; text-align: center; font-weight: 600; }
+.countdown-input span { color: var(--text-secondary); }
+
+.timer-display {
+  position: relative; width: 240px; height: 240px; margin: 0 auto 32px;
+}
+.timer-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer-ring-bg { fill: none; stroke: var(--bg-tertiary); stroke-width: 6; }
+.timer-ring-fg {
+  fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear;
+}
+.timer-time {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 3rem; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary);
+}
+
+.timer-controls { display: flex; gap: 12px; justify-content: center; margin-bottom: 32px; }
+.timer-play { min-width: 140px; }
+
+.timer-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.session-list {}
+.session-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border-light);
+  font-size: var(--font-size-sm);
+}
+.session-item:last-child { border-bottom: none; }
+.session-item span:nth-child(2) { flex: 1; font-weight: 500; }
+
+@media (max-width: 480px) {
+  .timer-stats { grid-template-columns: 1fr; }
+  .timer-display { width: 200px; height: 200px; }
+  .timer-time { font-size: 2.5rem; }
+}

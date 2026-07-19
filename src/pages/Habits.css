@@ -1,0 +1,43 @@
+.habits-page {}
+.habit-form { margin-bottom: 20px; }
+.section-heading { font-size: var(--font-size-lg); font-weight: 600; margin-bottom: 16px; margin-top: 8px; }
+
+.habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.habit-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+  cursor: pointer; transition: all var(--transition-base); position: relative;
+}
+.habit-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.habit-card.done { border-color: var(--success); background: var(--success-light); }
+[data-theme="dark"] .habit-card.done { background: rgba(16,185,129,0.1); }
+
+.habit-icon { font-size: 28px; flex-shrink: 0; }
+.habit-info { flex: 1; }
+.habit-info h4 { font-weight: 600; font-size: var(--font-size-sm); }
+.habit-unit { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+.habit-streak {
+  font-size: var(--font-size-xs); font-weight: 600; color: var(--warning);
+  padding: 4px 8px; border-radius: var(--radius-full); background: var(--warning-light);
+}
+.habit-del {
+  font-size: 14px; color: var(--text-tertiary); position: absolute; top: 8px; right: 8px;
+  opacity: 0; transition: opacity var(--transition-fast);
+}
+.habit-card:hover .habit-del { opacity: 1; }
+.habit-check {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: transparent; transition: all var(--transition-fast); flex-shrink: 0;
+}
+.habit-check.checked { background: var(--success); border-color: var(--success); color: white; }
+
+/* Heatmap */
+.heatmap-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px;
+}
+.heatmap-cell {
+  aspect-ratio: 1; border-radius: var(--radius-xs);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--font-size-xs); font-weight: 500; color: white;
+  transition: all var(--transition-fast);
+}

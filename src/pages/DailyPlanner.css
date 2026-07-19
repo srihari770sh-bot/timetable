@@ -1,0 +1,58 @@
+.daily-page {}
+
+.daily-controls {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.date-input {
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface);
+  font-weight: 500; width: auto;
+}
+.daily-stat-pills { display: flex; gap: 8px; }
+.pill {
+  padding: 6px 14px; border-radius: var(--radius-full);
+  font-size: var(--font-size-xs); font-weight: 600;
+  background: var(--bg-tertiary); color: var(--text-secondary);
+}
+.pill-success { background: var(--success-light); color: #065f46; }
+.pill-accent { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); }
+
+.task-form { margin-bottom: 24px; }
+.form-row { margin-bottom: 12px; }
+.form-row-cols { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-row-cols input, .form-row-cols select { width: auto; flex: 1; min-width: 120px; }
+
+/* Timeline */
+.daily-timeline { display: flex; flex-direction: column; gap: 10px; }
+.timeline-item {
+  display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+  transition: all var(--transition-base);
+}
+.timeline-item.completed { opacity: 0.6; }
+.timeline-item.completed .timeline-title { text-decoration: line-through; }
+.timeline-time {
+  font-size: var(--font-size-sm); font-weight: 600; color: var(--text-tertiary);
+  min-width: 52px; font-family: var(--font-mono);
+}
+.timeline-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.priority-bg-high { background: var(--danger); }
+.priority-bg-medium { background: var(--warning); }
+.priority-bg-low { background: var(--success); }
+.timeline-content { flex: 1; }
+.timeline-title { font-weight: 600; margin-bottom: 4px; }
+.timeline-meta { display: flex; align-items: center; gap: 10px; }
+.timeline-duration {
+  display: flex; align-items: center; gap: 4px;
+  font-size: var(--font-size-xs); color: var(--text-tertiary);
+}
+.timeline-actions { display: flex; gap: 4px; }
+.timeline-actions .btn-icon { color: var(--text-tertiary); font-size: 18px; }
+.timeline-actions .btn-icon:hover { color: var(--accent); }
+.timeline-actions .btn-icon.active { color: var(--success); }
+
+@media (max-width: 480px) {
+  .timeline-item { flex-wrap: wrap; gap: 8px; }
+  .timeline-time { min-width: auto; }
+}
