@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineMagnifyingGlass, HiOutlineFunnel, HiOutlineXMark } from 'react-icons/hi2';
+import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineMagnifyingGlass, HiOutlineArchiveBox, HiOutlineBell } from 'react-icons/hi2';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { generateId, PRIORITIES } from '../utils/helpers';
 import './Assignments.css';
 
 const CATEGORIES = ['Math', 'Science', 'English', 'History', 'Programming', 'Other'];
 
-export default function Assignments({ toast }) {
+export default function Assignments({ toast, notif }) {
   const [assignments, setAssignments] = useLocalStorage('sp_assignments', []);
+  const [archivedAssignments, setArchivedAssignments] = useLocalStorage('sp_archived_assignments', []);
   const [showForm, setShowForm] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [filterPriority, setFilterPriority] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -20,16 +22,23 @@ export default function Assignments({ toast }) {
   const [category, setCategory] = useState('Other');
   const [estTime, setEstTime] = useState('60');
   const [tags, setTags] = useState('');
+  const [reminderTime, setReminderTime] = useState('');
 
   const addAssignment = () => {
     if (!title.trim()) return;
     const a = {
       id: generateId(), title: title.trim(), description: desc, dueDate, priority, category,
       estimatedTime: parseInt(estTime), tags: tags.split(',').map(t => t.trim()).filter(Boolean),
-      completed: false, progress: 0, createdAt: new Date().toISOString()
+      completed: false, progress: 0, reminderTime: reminderTime || '', createdAt: new Date().toISOString()
     };
     setAssignments([...assignments, a]);
-    setTitle(''); setDesc(''); setDueDate(''); setTags(''); setShowForm(false);
+
+    // Schedule notification if reminder time is set
+    if (reminderTime && notif) {
+      notif.scheduleReminder(a.id, a.title, reminderTime);
+    }
+
+    setTitle(''); setDesc(''); setDueDate(''); setTags(''); setReminderTime(''); setShowForm(false);
     toast?.success('Assignment added!');
   };
 
@@ -44,6 +53,28 @@ export default function Assignments({ toast }) {
 
   const updateProgress = (id, progress) => {
     setAssignments(assignments.map(a => a.id === id ? { ...a, progress: parseInt(progress) } : a));
+  };
+
+  const archiveAssignment = (id) => {
+    const a = assignments.find(x => x.id === id);
+    if (!a) return;
+    setArchivedAssignments([...archivedAssignments, { ...a, archivedAt: new Date().toISOString() }]);
+    setAssignments(assignments.filter(x => x.id !== id));
+    toast?.info('Assignment archived');
+  };
+
+  const restoreAssignment = (id) => {
+    const a = archivedAssignments.find(x => x.id === id);
+    if (!a) return;
+    const { archivedAt, ...restored } = a;
+    setAssignments([...assignments, restored]);
+    setArchivedAssignments(archivedAssignments.filter(x => x.id !== id));
+    toast?.success('Assignment restored');
+  };
+
+  const deleteArchivedAssignment = (id) => {
+    setArchivedAssignments(archivedAssignments.filter(x => x.id !== id));
+    toast?.info('Archived assignment deleted');
   };
 
   let filtered = [...assignments];
@@ -135,6 +166,10 @@ export default function Assignments({ toast }) {
               <input type="number" value={estTime} onChange={e => setEstTime(e.target.value)} min="5" />
             </div>
             <div className="form-group full">
+              <label>🔔 Reminder</label>
+              <input type="datetime-local" value={reminderTime} onChange={e => setReminderTime(e.target.value)} />
+            </div>
+            <div className="form-group full">
               <label>Tags (comma-separated)</label>
               <input value={tags} onChange={e => setTags(e.target.value)} placeholder="homework, chapter-5" />
             </div>
@@ -169,10 +204,18 @@ export default function Assignments({ toast }) {
                       <span className={`badge badge-${a.priority === 'high' ? 'danger' : a.priority === 'medium' ? 'warning' : 'success'}`}>{PRIORITIES[a.priority]?.label}</span>
                       <span className="tag">{a.category}</span>
                       {a.dueDate && <span className={`tag ${overdue ? 'tag-overdue' : ''}`}>📅 {new Date(a.dueDate).toLocaleDateString()}</span>}
+                      {a.reminderTime && <span className="tag"><HiOutlineBell style={{ fontSize: 12 }} /> Reminder</span>}
                       {a.tags?.map(t => <span key={t} className="tag">#{t}</span>)}
                     </div>
                   </div>
-                  <button className="btn btn-icon" onClick={() => deleteAssignment(a.id)}><HiOutlineTrash /></button>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {a.completed && (
+                      <button className="btn btn-icon btn-archive" onClick={() => archiveAssignment(a.id)} title="Archive">
+                        <HiOutlineArchiveBox />
+                      </button>
+                    )}
+                    <button className="btn btn-icon" onClick={() => deleteAssignment(a.id)}><HiOutlineTrash /></button>
+                  </div>
                 </div>
                 <div className="assign-progress">
                   <input type="range" min="0" max="100" value={a.progress} onChange={e => updateProgress(a.id, e.target.value)} className="progress-slider" />
@@ -183,6 +226,42 @@ export default function Assignments({ toast }) {
           })
         )}
       </div>
+
+      {/* Archived Assignments */}
+      {archivedAssignments.length > 0 && (
+        <div className="archive-section">
+          <button className="archive-toggle-btn" onClick={() => setShowArchived(!showArchived)}>
+            <HiOutlineArchiveBox />
+            {showArchived ? 'Hide' : 'Show'} Archived
+            <span className="archive-count">{archivedAssignments.length}</span>
+          </button>
+          {showArchived && (
+            <div className="archive-list assign-list">
+              {archivedAssignments.map(a => (
+                <div key={a.id} className="assign-card card done">
+                  <div className="assign-top">
+                    <div className="assign-info">
+                      <h4>{a.title}</h4>
+                      <div className="assign-meta">
+                        <span className="tag">Archived</span>
+                        {a.dueDate && <span className="tag">📅 {new Date(a.dueDate).toLocaleDateString()}</span>}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <button className="btn btn-icon" onClick={() => restoreAssignment(a.id)} title="Restore">
+                        <HiOutlinePlus />
+                      </button>
+                      <button className="btn btn-icon" onClick={() => deleteArchivedAssignment(a.id)} title="Delete">
+                        <HiOutlineTrash />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

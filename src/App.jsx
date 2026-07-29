@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import useToast from './hooks/useToast';
+import useNotifications from './hooks/useNotifications';
 import MainLayout from './layouts/MainLayout';
 import ToastContainer from './components/ToastContainer';
 
@@ -30,7 +31,17 @@ function AppContent() {
   const [userName] = useLocalStorage('sp_user_name', 'Student');
   const [habitLog] = useLocalStorage('sp_habit_log', {});
   const toast = useToast();
+  const notif = useNotifications();
   const navigate = useNavigate();
+
+  // Request notification permission on first visit
+  useEffect(() => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      // Delay permission request slightly so it doesn't feel intrusive
+      const timer = setTimeout(() => notif.requestPermission(), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Apply theme & accent
   useEffect(() => {
@@ -77,14 +88,21 @@ function AppContent() {
   return (
     <>
       <ToastContainer toasts={toast.toasts} onRemove={toast.removeToast} />
-      <MainLayout userName={userName} streak={getStreak()}>
+      <MainLayout
+        userName={userName}
+        streak={getStreak()}
+        notifications={notif.notifications}
+        onDismissNotification={notif.dismissNotification}
+        onMarkAllRead={notif.markAllRead}
+        onClearAll={notif.clearAll}
+      >
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/daily-planner" element={<DailyPlanner toast={toast} />} />
+          <Route path="/daily-planner" element={<DailyPlanner toast={toast} notif={notif} />} />
           <Route path="/weekly-timetable" element={<WeeklyTimetable toast={toast} />} />
           <Route path="/monthly-planner" element={<MonthlyPlanner toast={toast} />} />
-          <Route path="/assignments" element={<Assignments toast={toast} />} />
+          <Route path="/assignments" element={<Assignments toast={toast} notif={notif} />} />
           <Route path="/goals" element={<GoalTracker toast={toast} />} />
           <Route path="/habits" element={<HabitTracker toast={toast} />} />
           <Route path="/timer" element={<StudyTimer toast={toast} />} />

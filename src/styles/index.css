@@ -409,6 +409,20 @@ input:focus, textarea:focus, select:focus {
   border-top: 1px solid var(--border);
 }
 
+/* ---- Form Helpers ---- */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.form-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 /* ---- Grid Helpers ---- */
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }

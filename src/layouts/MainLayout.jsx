@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   HiOutlineHome, HiOutlineSquares2X2, HiOutlineCalendarDays, HiOutlineTableCells,
@@ -6,9 +6,10 @@ import {
   HiOutlineSparkles, HiOutlineClock, HiOutlineAcademicCap, HiOutlineDocumentText,
   HiOutlineChartBarSquare, HiOutlineCog6Tooth, HiOutlineQuestionMarkCircle,
   HiOutlineMagnifyingGlass, HiOutlineBell, HiOutlineBars3,
-  HiChevronLeft, HiChevronRight
+  HiChevronLeft, HiChevronRight, HiOutlineTrash, HiOutlineCheckCircle
 } from 'react-icons/hi2';
 import { HiFire } from 'react-icons/hi2';
+import SearchModal from '../components/SearchModal';
 import '../styles/layout.css';
 
 const navSections = [
@@ -53,13 +54,45 @@ const navSections = [
   },
 ];
 
-export default function MainLayout({ children, userName, userAvatar, streak }) {
+export default function MainLayout({ children, userName, userAvatar, streak, notifications = [], onDismissNotification, onMarkAllRead, onClearAll }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
   const location = useLocation();
+
+  // Close notif panel on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  // Close notif panel on route change
+  useEffect(() => { setNotifOpen(false); }, [location.pathname]);
+
+  // Ctrl+K to open search
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
     <div className="app-layout">
+      {/* Search Modal */}
+      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+
       {/* Sidebar Overlay (mobile) */}
       <div
         className={`sidebar-overlay ${mobileOpen ? 'visible' : ''}`}
@@ -69,7 +102,7 @@ export default function MainLayout({ children, userName, userAvatar, streak }) {
       {/* Sidebar */}
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
-          <div className="sidebar-logo">SP</div>
+          <img src="/logo.png" className="sidebar-logo" alt="StudyFlow" />
           <span className="sidebar-brand">StudyFlow</span>
         </div>
 
@@ -126,9 +159,9 @@ export default function MainLayout({ children, userName, userAvatar, streak }) {
             <HiOutlineBars3 />
           </button>
 
-          <div className="topbar-search">
+          <div className="topbar-search" onClick={() => setSearchOpen(true)} style={{ cursor: 'pointer' }}>
             <HiOutlineMagnifyingGlass className="topbar-search-icon" />
-            <input type="text" placeholder="Search anything... (Ctrl+K)" readOnly />
+            <input type="text" placeholder="Search anything... (Ctrl+K)" readOnly style={{ cursor: 'pointer' }} />
           </div>
 
           <div className="topbar-actions">
@@ -137,9 +170,52 @@ export default function MainLayout({ children, userName, userAvatar, streak }) {
                 <HiFire /> {streak} day streak
               </div>
             )}
-            <button className="topbar-btn" title="Notifications">
-              <HiOutlineBell />
-            </button>
+
+            {/* Notification Bell */}
+            <div className="notif-wrapper" ref={notifRef}>
+              <button className="topbar-btn" title="Notifications" onClick={() => setNotifOpen(!notifOpen)}>
+                <HiOutlineBell />
+                {unreadCount > 0 && <span className="notification-dot" />}
+              </button>
+
+              {/* Notification Panel */}
+              {notifOpen && (
+                <div className="notif-panel">
+                  <div className="notif-panel-header">
+                    <h4>Notifications</h4>
+                    <div className="notif-panel-actions">
+                      {unreadCount > 0 && (
+                        <button className="btn btn-sm btn-ghost" onClick={onMarkAllRead}>Mark all read</button>
+                      )}
+                      {notifications.length > 0 && (
+                        <button className="btn btn-sm btn-ghost" onClick={onClearAll}>Clear all</button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="notif-panel-list">
+                    {notifications.length === 0 ? (
+                      <div className="notif-empty">
+                        <HiOutlineBell style={{ fontSize: 28, opacity: 0.4 }} />
+                        <p>No notifications</p>
+                      </div>
+                    ) : (
+                      notifications.map(n => (
+                        <div key={n.id} className={`notif-item ${n.read ? 'read' : ''}`}>
+                          <div className="notif-item-dot" />
+                          <div className="notif-item-content">
+                            <div className="notif-item-title">{n.title}</div>
+                            <div className="notif-item-time">{new Date(n.time).toLocaleString()}</div>
+                          </div>
+                          <button className="btn btn-icon btn-sm" onClick={() => onDismissNotification?.(n.id)} title="Dismiss">
+                            <HiOutlineTrash />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
-import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineTrophy, HiOutlineXMark } from 'react-icons/hi2';
+import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineTrophy, HiOutlineArchiveBox } from 'react-icons/hi2';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { generateId } from '../utils/helpers';
 import './Goals.css';
@@ -10,7 +10,9 @@ const PERIOD_LABELS = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', ye
 
 export default function GoalTracker({ toast }) {
   const [goals, setGoals] = useLocalStorage('sp_goals', []);
+  const [archivedGoals, setArchivedGoals] = useLocalStorage('sp_archived_goals', []);
   const [showForm, setShowForm] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [activePeriod, setActivePeriod] = useState('daily');
   const [title, setTitle] = useState('');
   const [period, setPeriod] = useState('daily');
@@ -51,9 +53,32 @@ export default function GoalTracker({ toast }) {
     toast?.info('Goal removed');
   };
 
+  const archiveGoal = (id) => {
+    const goal = goals.find(g => g.id === id);
+    if (!goal) return;
+    setArchivedGoals([...archivedGoals, { ...goal, archivedAt: new Date().toISOString() }]);
+    setGoals(goals.filter(g => g.id !== id));
+    toast?.info('Goal archived');
+  };
+
+  const restoreGoal = (id) => {
+    const goal = archivedGoals.find(g => g.id === id);
+    if (!goal) return;
+    const { archivedAt, ...restored } = goal;
+    setGoals([...goals, restored]);
+    setArchivedGoals(archivedGoals.filter(g => g.id !== id));
+    toast?.success('Goal restored');
+  };
+
+  const deleteArchivedGoal = (id) => {
+    setArchivedGoals(archivedGoals.filter(g => g.id !== id));
+    toast?.info('Archived goal deleted');
+  };
+
   const filtered = goals.filter(g => g.period === activePeriod);
   const completedCount = filtered.filter(g => g.completed).length;
   const pct = filtered.length ? Math.round((completedCount / filtered.length) * 100) : 0;
+  const periodArchived = archivedGoals.filter(g => g.period === activePeriod);
 
   return (
     <div className="goals-page">
@@ -133,7 +158,14 @@ export default function GoalTracker({ toast }) {
                     <h4>{g.title}</h4>
                     {msTotal > 0 && <span className="ms-count">{msDone}/{msTotal} milestones</span>}
                   </div>
-                  <button className="btn btn-icon" onClick={() => deleteGoal(g.id)}><HiOutlineTrash /></button>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {g.completed && (
+                      <button className="btn btn-icon btn-archive" onClick={() => archiveGoal(g.id)} title="Archive">
+                        <HiOutlineArchiveBox />
+                      </button>
+                    )}
+                    <button className="btn btn-icon" onClick={() => deleteGoal(g.id)}><HiOutlineTrash /></button>
+                  </div>
                 </div>
                 {g.milestones?.length > 0 && (
                   <div className="milestone-list">
@@ -155,6 +187,39 @@ export default function GoalTracker({ toast }) {
           })
         )}
       </div>
+
+      {/* Archived Goals */}
+      {periodArchived.length > 0 && (
+        <div className="archive-section">
+          <button className="archive-toggle-btn" onClick={() => setShowArchived(!showArchived)}>
+            <HiOutlineArchiveBox />
+            {showArchived ? 'Hide' : 'Show'} Archived
+            <span className="archive-count">{periodArchived.length}</span>
+          </button>
+          {showArchived && (
+            <div className="archive-list goals-list">
+              {periodArchived.map(g => (
+                <div key={g.id} className="goal-card card done">
+                  <div className="goal-top">
+                    <div className="goal-info">
+                      <h4>{g.title}</h4>
+                      <span className="tag">Archived</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <button className="btn btn-icon" onClick={() => restoreGoal(g.id)} title="Restore">
+                        <HiOutlinePlus />
+                      </button>
+                      <button className="btn btn-icon" onClick={() => deleteArchivedGoal(g.id)} title="Delete">
+                        <HiOutlineTrash />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
