@@ -16,7 +16,7 @@ const ACCENTS = [
 
 const FONTS = ['Inter', 'Roboto, sans-serif', 'Outfit, sans-serif', 'system-ui', 'Georgia, serif'];
 
-export default function Settings({ toast, theme, setTheme, accent, setAccent }) {
+export default function Settings({ toast, theme, setTheme, accent, setAccent, notif }) {
   const [userName, setUserName] = useLocalStorage('sp_user_name', 'Student');
   const [fontSize, setFontSize] = useLocalStorage('sp_font_size', '16');
   const [fontFamily, setFontFamily] = useLocalStorage('sp_font_family', 'Inter');
@@ -108,6 +108,27 @@ export default function Settings({ toast, theme, setTheme, accent, setAccent }) 
           </select>
         </div>
       </div>
+
+      {/* Notifications */}
+      {notif && (
+        <div className="card settings-section">
+          <h3>Notifications</h3>
+          <div className="settings-row" style={{ alignItems: 'center' }}>
+            <label>Browser Notifications</label>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <span className={`badge badge-${notif.permission === 'granted' ? 'success' : 'warning'}`}>
+                {notif.permission === 'granted' ? 'Enabled' : notif.permission === 'denied' ? 'Blocked' : 'Not Requested'}
+              </span>
+              {notif.permission !== 'granted' && notif.permission !== 'denied' && (
+                <button className="btn btn-primary" onClick={notif.requestPermission}>Enable Notifications</button>
+              )}
+              {notif.permission === 'granted' && (
+                <button className="btn btn-secondary" onClick={notif.testNotification}>Test Notification</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Data Management */}
       <div className="card settings-section">

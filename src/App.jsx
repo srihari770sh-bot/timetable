@@ -109,7 +109,7 @@ function AppContent() {
           <Route path="/notes" element={<Notes toast={toast} />} />
           <Route path="/exam-planner" element={<ExamPlanner toast={toast} />} />
           <Route path="/analytics" element={<Analytics />} />
-          <Route path="/settings" element={<Settings toast={toast} theme={theme} setTheme={setTheme} accent={accent} setAccent={setAccent} />} />
+          <Route path="/settings" element={<Settings toast={toast} notif={notif} theme={theme} setTheme={setTheme} accent={accent} setAccent={setAccent} />} />
           <Route path="/help" element={<Help />} />
         </Routes>
       </MainLayout>

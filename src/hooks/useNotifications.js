@@ -10,7 +10,6 @@ export function useNotifications() {
   const [permission, setPermission] = useState(
     typeof Notification !== 'undefined' ? Notification.permission : 'denied'
   );
-  const timersRef = useRef({});
 
   // Request permission
   const requestPermission = useCallback(async () => {
@@ -49,50 +48,110 @@ export function useNotifications() {
     return notif.id;
   }, [setNotifications]);
 
-  // Schedule a reminder
-  const scheduleReminder = useCallback((id, title, reminderTime) => {
-    const delay = new Date(reminderTime).getTime() - Date.now();
-    if (delay <= 0) return; // Already passed
-
-    // Clear existing timer for this id
-    if (timersRef.current[id]) clearTimeout(timersRef.current[id]);
-
-    timersRef.current[id] = setTimeout(() => {
-      addNotification(`⏰ Reminder: ${title}`, `This task is due now!`);
-      delete timersRef.current[id];
-    }, delay);
+  // Add test notification
+  const testNotification = useCallback(() => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification("Test Notification", {
+          body: "Your notifications are working correctly!",
+          icon: "/logo.png",
+          badge: "/logo.png",
+        });
+        addNotification("System check", "Test notification sent successfully");
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      alert("Please enable notification permissions first.");
+    }
   }, [addNotification]);
 
-  // Reschedule all pending reminders on mount
+  // Polling for reminders
   useEffect(() => {
-    try {
-      // Check tasks for reminders
-      const tasks = JSON.parse(localStorage.getItem('sp_tasks') || '[]');
-      tasks.forEach(task => {
-        if (task.reminderTime && !task.completed) {
-          const delay = new Date(task.reminderTime).getTime() - Date.now();
-          if (delay > 0) {
-            scheduleReminder(task.id, task.title, task.reminderTime);
-          }
-        }
-      });
+    const checkReminders = () => {
+      try {
+        const tasks = JSON.parse(localStorage.getItem('sp_tasks') || '[]');
+        const notified = JSON.parse(localStorage.getItem('sp_notified_reminders') || '[]');
+        let newNotified = [...notified];
+        let hasChanges = false;
+        
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
 
-      // Check assignments for reminders
-      const assignments = JSON.parse(localStorage.getItem('sp_assignments') || '[]');
-      assignments.forEach(a => {
-        if (a.reminderTime && !a.completed) {
-          const delay = new Date(a.reminderTime).getTime() - Date.now();
-          if (delay > 0) {
-            scheduleReminder(a.id, a.title, a.reminderTime);
-          }
-        }
-      });
-    } catch { /* ignore parse errors */ }
+        tasks.forEach(task => {
+          if (task.reminderOffset > 0) {
+            const isCompletedToday = task.completedDates ? task.completedDates.includes(todayStr) : task.completed;
+            const isSkippedToday = task.skippedDates && task.skippedDates.includes(todayStr);
+            if (isCompletedToday || isSkippedToday) return;
 
-    return () => {
-      Object.values(timersRef.current).forEach(clearTimeout);
+            let appliesToday = false;
+            if (task.recurrence === 'daily') appliesToday = task.date <= todayStr;
+            else if (task.recurrence === 'weekly') {
+              appliesToday = task.date <= todayStr && new Date(task.date).getDay() === now.getDay();
+            } else if (task.recurrence === 'monthly') {
+              appliesToday = task.date <= todayStr && new Date(task.date).getDate() === now.getDate();
+            } else {
+              appliesToday = task.date === todayStr;
+            }
+
+            if (appliesToday) {
+              const targetDate = new Date(`${todayStr}T${task.time}`);
+              const remindAt = new Date(targetDate.getTime() - task.reminderOffset * 60000);
+              const reminderId = `${task.id}-${todayStr}`;
+
+              // Trigger if we are past the reminder time but haven't triggered it yet
+              if (now >= remindAt && !newNotified.includes(reminderId)) {
+                // Check that the task itself wasn't hours ago (limit to a 2 hour window to avoid night bombardments if left open)
+                if ((now.getTime() - remindAt.getTime()) < 2 * 60 * 60 * 1000) {
+                  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                    try {
+                      new Notification(`⏰ Reminder: ${task.title}`, {
+                        body: 'This task is coming up!',
+                        icon: '/logo.png'
+                      });
+                    } catch (e) {}
+                  }
+                  addNotification(`⏰ Reminder: ${task.title}`, `This task is coming up!`);
+                }
+                newNotified.push(reminderId);
+                hasChanges = true;
+              }
+            }
+          }
+        });
+
+        // Also handle assignments if they have reminders
+        const assignments = JSON.parse(localStorage.getItem('sp_assignments') || '[]');
+        assignments.forEach(a => {
+           // similar logic could be implemented if assignment had reminders, but omitting here for brevity
+           // keep existing compatibility if needed:
+           if (a.reminderTime && !a.completed) {
+              const remindAt = new Date(a.reminderTime);
+              const reminderId = `a-${a.id}`;
+              if (remindAt <= now && !newNotified.includes(reminderId)) {
+                 if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                    try { new Notification(`⏰ Assignment Reminder: ${a.title}`, {icon: '/logo.png'}); } catch(e){}
+                 }
+                 addNotification(`⏰ Reminder: ${a.title}`, `Assignment due soon!`);
+                 newNotified.push(reminderId);
+                 hasChanges = true;
+              }
+           }
+        });
+
+        if (hasChanges) {
+          localStorage.setItem('sp_notified_reminders', JSON.stringify(newNotified));
+        }
+      } catch (err) {
+        console.error("Reminder check failed", err);
+      }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const interval = setInterval(checkReminders, 15000);
+    checkReminders(); // check immediately on mount
+    
+    return () => clearInterval(interval);
+  }, [addNotification]);
 
   // Dismiss notification
   const dismissNotification = useCallback((id) => {
@@ -114,7 +173,7 @@ export function useNotifications() {
     permission,
     requestPermission,
     addNotification,
-    scheduleReminder,
+    testNotification,
     dismissNotification,
     markAllRead,
     clearAll,

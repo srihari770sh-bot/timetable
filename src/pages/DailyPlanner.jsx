@@ -16,9 +16,32 @@ export default function DailyPlanner({ toast, notif }) {
   const [priority, setPriority] = useState('medium');
   const [duration, setDuration] = useState('60');
   const [dueDate, setDueDate] = useState('');
-  const [reminderTime, setReminderTime] = useState('');
+  const [recurrence, setRecurrence] = useState('none');
+  const [reminderOffset, setReminderOffset] = useState('0');
 
-  const dayTasks = tasks.filter(t => t.date === selectedDate).sort((a, b) => a.time.localeCompare(b.time));
+  const dayTasks = tasks.filter(t => {
+    const isSkipped = t.skippedDates && t.skippedDates.includes(selectedDate);
+    if (isSkipped) return false;
+
+    if (t.recurrence === 'daily') return t.date <= selectedDate;
+    if (t.recurrence === 'weekly') {
+      const startObj = new Date(t.date);
+      const currObj = new Date(selectedDate);
+      return t.date <= selectedDate && startObj.getDay() === currObj.getDay();
+    }
+    if (t.recurrence === 'monthly') {
+      const startObj = new Date(t.date);
+      const currObj = new Date(selectedDate);
+      return t.date <= selectedDate && startObj.getDate() === currObj.getDate();
+    }
+    return t.date === selectedDate;
+  }).sort((a, b) => a.time.localeCompare(b.time)).map(t => {
+    if (t.recurrence && t.recurrence !== 'none') {
+      const isCompletedToday = t.completedDates && t.completedDates.includes(selectedDate);
+      return { ...t, completed: !!isCompletedToday, originalCompleted: t.completed };
+    }
+    return t;
+  });
   const completed = dayTasks.filter(t => t.completed).length;
   const dayArchived = archivedTasks.filter(t => t.date === selectedDate);
 
@@ -32,28 +55,55 @@ export default function DailyPlanner({ toast, notif }) {
       priority,
       duration: parseInt(duration),
       dueDate: dueDate || selectedDate,
-      reminderTime: reminderTime || '',
+      recurrence,
+      reminderOffset: parseInt(reminderOffset),
       completed: false,
+      completedDates: [],
+      skippedDates: [],
       createdAt: new Date().toISOString()
     };
     setTasks([...tasks, task]);
 
-    // Schedule notification if reminder time is set
-    if (reminderTime && notif) {
-      notif.scheduleReminder(task.id, task.title, reminderTime);
+    if (parseInt(reminderOffset) > 0 && notif) {
+      const targetDate = new Date(`${selectedDate}T${time}`);
+      const remindAt = new Date(targetDate.getTime() - parseInt(reminderOffset) * 60000);
+      if (remindAt > new Date()) {
+        notif.scheduleReminder(`${task.id}-${selectedDate}`, task.title, remindAt.toISOString());
+      }
     }
 
-    setTitle(''); setDueDate(''); setReminderTime(''); setShowForm(false);
+    setTitle(''); setDueDate(''); setRecurrence('none'); setReminderOffset('0'); setShowForm(false);
     toast?.success('Task added!');
   };
 
   const toggleTask = (id) => {
-    setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    setTasks(tasks.map(t => {
+      if (t.id === id) {
+        if (t.recurrence && t.recurrence !== 'none') {
+          const dates = t.completedDates || [];
+          const isCompletedToday = dates.includes(selectedDate);
+          return {
+            ...t,
+            completedDates: isCompletedToday 
+              ? dates.filter(d => d !== selectedDate)
+              : [...dates, selectedDate]
+          };
+        }
+        return { ...t, completed: !t.completed };
+      }
+      return t;
+    }));
   };
 
   const deleteTask = (id) => {
-    setTasks(tasks.filter(t => t.id !== id));
-    toast?.success('Task deleted');
+    const task = tasks.find(t => t.id === id);
+    if (task && task.recurrence && task.recurrence !== 'none') {
+      setTasks(tasks.map(t => t.id === id ? { ...t, skippedDates: [...(t.skippedDates || []), selectedDate] } : t));
+      toast?.success('Occurrence skipped for today');
+    } else {
+      setTasks(tasks.filter(t => t.id !== id));
+      toast?.success('Task deleted');
+    }
   };
 
   const archiveTask = (id) => {
@@ -124,16 +174,32 @@ export default function DailyPlanner({ toast, notif }) {
             </select>
             <input type="number" placeholder="Duration (min)" value={duration} onChange={e => setDuration(e.target.value)} min="5" max="480" />
           </div>
-          <div className="form-row form-row-cols">
+          <div className="form-row form-row-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '12px' }}>
             <div className="form-field">
               <label className="form-label">📅 Due Date</label>
               <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
             </div>
             <div className="form-field">
-              <label className="form-label">🔔 Reminder</label>
-              <input type="datetime-local" value={reminderTime} onChange={e => setReminderTime(e.target.value)} />
+              <label className="form-label">🔁 Recurrence</label>
+              <select value={recurrence} onChange={e => setRecurrence(e.target.value)}>
+                <option value="none">Once</option>
+                <option value="daily">Every Day</option>
+                <option value="weekly">Every Week</option>
+                <option value="monthly">Every Month</option>
+              </select>
             </div>
-            <button className="btn btn-primary" onClick={addTask}>Add</button>
+            <div className="form-field">
+              <label className="form-label">🔔 Reminder</label>
+              <select value={reminderOffset} onChange={e => setReminderOffset(e.target.value)}>
+                <option value="0">None</option>
+                <option value="5">5 min before</option>
+                <option value="10">10 min before</option>
+                <option value="15">15 min before</option>
+                <option value="30">30 min before</option>
+                <option value="60">1 hour before</option>
+              </select>
+            </div>
+            <button className="btn btn-primary" onClick={addTask} style={{ alignSelf: 'flex-end', height: '42px', justifySelf: 'stretch' }}>Add</button>
           </div>
         </div>
       )}
@@ -161,8 +227,11 @@ export default function DailyPlanner({ toast, notif }) {
                   {task.dueDate && task.dueDate !== task.date && (
                     <span className="tag">Due: {new Date(task.dueDate).toLocaleDateString()}</span>
                   )}
-                  {task.reminderTime && (
-                    <span className="tag"><HiOutlineBell /> Reminder set</span>
+                  {task.recurrence && task.recurrence !== 'none' && (
+                    <span className="tag">🔁 {task.recurrence}</span>
+                  )}
+                  {task.reminderOffset > 0 && (
+                    <span className="tag"><HiOutlineBell /> {task.reminderOffset}min before</span>
                   )}
                 </div>
               </div>
