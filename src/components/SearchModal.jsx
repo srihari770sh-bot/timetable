@@ -13,6 +13,7 @@ const SEARCH_SOURCES = [
   { key: 'sp_assignments', label: 'Assignments', icon: HiOutlineClipboardDocumentList, path: '/assignments', titleKey: 'title', metaKey: 'dueDate' },
   { key: 'sp_goals', label: 'Goals', icon: HiOutlineFlag, path: '/goals', titleKey: 'title', metaKey: 'period' },
   { key: 'sp_habits_list', label: 'Habits', icon: HiOutlineSparkles, path: '/habits', titleKey: 'name', metaKey: 'unit' },
+  { key: 'sp_documents', label: 'Documents', icon: HiOutlineDocumentText, path: '/documents', titleKey: 'name', metaKey: 'category' },
 ];
 
 export default function SearchModal({ isOpen, onClose }) {

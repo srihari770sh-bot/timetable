@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineMagnifyingGlass, HiOutlineArchiveBox, HiOutlineBell } from 'react-icons/hi2';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { generateId, PRIORITIES } from '../utils/helpers';
+import { generateId, PRIORITIES, logActivity, moveToRecentlyDeleted } from '../utils/helpers';
 import './Assignments.css';
+import { exportObjectListPdf } from '../utils/pdf';
+import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 
 const CATEGORIES = ['Math', 'Science', 'English', 'History', 'Programming', 'Other'];
 
@@ -23,6 +25,8 @@ export default function Assignments({ toast, notif }) {
   const [estTime, setEstTime] = useState('60');
   const [tags, setTags] = useState('');
   const [reminderTime, setReminderTime] = useState('');
+  const [editAssignment, setEditAssignment] = useState(null);
+  const [recentlyDeleted, setRecentlyDeleted] = useLocalStorage('sp_recently_deleted_assignments', []);
 
   const addAssignment = () => {
     if (!title.trim()) return;
@@ -32,6 +36,7 @@ export default function Assignments({ toast, notif }) {
       completed: false, progress: 0, reminderTime: reminderTime || '', createdAt: new Date().toISOString()
     };
     setAssignments([...assignments, a]);
+    logActivity('Assignment Added', a.title, { relatedId: a.id, relatedName: a.title, updatedValue: a.dueDate });
 
     // Schedule notification if reminder time is set
     if (reminderTime && notif) {
@@ -47,7 +52,12 @@ export default function Assignments({ toast, notif }) {
   };
 
   const deleteAssignment = (id) => {
+    const assignment = assignments.find(a => a.id === id);
+    if (!assignment || !window.confirm(`Move "${assignment.title}" to Recently Deleted?`)) return;
+    moveToRecentlyDeleted('sp_recently_deleted_assignments', assignment);
+    setRecentlyDeleted(JSON.parse(localStorage.getItem('sp_recently_deleted_assignments') || '[]'));
     setAssignments(assignments.filter(a => a.id !== id));
+    logActivity('Assignment Deleted', assignment.title, { relatedId: assignment.id, relatedName: assignment.title });
     toast?.success('Assignment deleted');
   };
 
@@ -73,8 +83,31 @@ export default function Assignments({ toast, notif }) {
   };
 
   const deleteArchivedAssignment = (id) => {
+    if (!window.confirm('Permanently delete this archived assignment?')) return;
     setArchivedAssignments(archivedAssignments.filter(x => x.id !== id));
     toast?.info('Archived assignment deleted');
+  };
+
+  const saveAssignmentEdit = () => {
+    if (!editAssignment?.title?.trim()) return;
+    setAssignments(assignments.map(a => a.id === editAssignment.id ? {
+      ...a,
+      ...editAssignment,
+      title: editAssignment.title.trim()
+    } : a));
+    logActivity('Assignment Edited', editAssignment.title, { relatedId: editAssignment.id, relatedName: editAssignment.title, updatedValue: editAssignment.dueDate });
+    setEditAssignment(null);
+    toast?.success('Assignment updated');
+  };
+
+  const restoreDeletedAssignment = (id) => {
+    const assignment = recentlyDeleted.find(a => a.id === id);
+    if (!assignment) return;
+    const { deletedAt, ...restored } = assignment;
+    setAssignments([...assignments, restored]);
+    setRecentlyDeleted(recentlyDeleted.filter(a => a.id !== id));
+    logActivity('Assignment Added', restored.title, { relatedId: restored.id, relatedName: restored.title, updatedValue: 'Restored' });
+    toast?.success('Assignment restored');
   };
 
   let filtered = [...assignments];
@@ -94,7 +127,10 @@ export default function Assignments({ toast, notif }) {
           <h1 className="page-title">Assignment Tracker</h1>
           <p className="page-subtitle">Track all your assignments and homework</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}><HiOutlinePlus /> New Assignment</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-secondary" onClick={() => exportObjectListPdf('Assignment Report', assignments.map(a => `${a.title} — ${a.category} — Due ${a.dueDate || 'Not set'} — ${a.completed ? 'Completed' : 'Pending'}`), 'assignment-report.pdf')}><HiOutlineArrowDownTray /> Export PDF</button>
+          <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}><HiOutlinePlus /> New Assignment</button>
+        </div>
       </div>
 
       {/* Stats Row */}
@@ -214,6 +250,7 @@ export default function Assignments({ toast, notif }) {
                         <HiOutlineArchiveBox />
                       </button>
                     )}
+                    <button className="btn btn-secondary btn-sm" onClick={() => setEditAssignment({ ...a })}>Edit</button>
                     <button className="btn btn-icon" onClick={() => deleteAssignment(a.id)}><HiOutlineTrash /></button>
                   </div>
                 </div>
@@ -258,6 +295,40 @@ export default function Assignments({ toast, notif }) {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {recentlyDeleted.length > 0 && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3>Recently Deleted</h3>
+              {recentlyDeleted.map(a => (
+                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border)', padding: '10px 0' }}>
+                  <strong>{a.title}</strong>
+                  <button className="btn btn-secondary btn-sm" onClick={() => restoreDeletedAssignment(a.id)}>Restore</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {editAssignment && (
+            <div className="modal-overlay" onClick={() => setEditAssignment(null)}>
+              <div className="modal animate-scale-in" onClick={e => e.stopPropagation()}>
+                <div className="modal-header"><h2>Edit Assignment</h2></div>
+                <div className="modal-body">
+                  <div className="form-grid">
+                    <div className="form-group full"><label>Title</label><input value={editAssignment.title} onChange={e => setEditAssignment({ ...editAssignment, title: e.target.value })} /></div>
+                    <div className="form-group full"><label>Description</label><textarea value={editAssignment.description || ''} onChange={e => setEditAssignment({ ...editAssignment, description: e.target.value })} /></div>
+                    <div className="form-group"><label>Submission date</label><input type="date" value={editAssignment.dueDate || ''} onChange={e => setEditAssignment({ ...editAssignment, dueDate: e.target.value })} /></div>
+                    <div className="form-group"><label>Priority</label><select value={editAssignment.priority} onChange={e => setEditAssignment({ ...editAssignment, priority: e.target.value })}><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+                    <div className="form-group"><label>Subject</label><input value={editAssignment.category || ''} onChange={e => setEditAssignment({ ...editAssignment, category: e.target.value })} /></div>
+                    <div className="form-group"><label>Estimated time</label><input type="number" value={editAssignment.estimatedTime || 60} onChange={e => setEditAssignment({ ...editAssignment, estimatedTime: parseInt(e.target.value) })} /></div>
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button className="btn btn-secondary" onClick={() => setEditAssignment(null)}>Cancel</button>
+                  <button className="btn btn-primary" onClick={saveAssignmentEdit}>Save Changes</button>
+                </div>
+              </div>
             </div>
           )}
         </div>

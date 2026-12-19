@@ -437,6 +437,6 @@ input:focus, textarea:focus, select:focus {
   .modal { max-width: 100%; margin: 16px; }
 }
 @media (max-width: 480px) {
-  :root { --sidebar-width: 0px; }
+  :root { --sidebar-width: 260px; }
   .toast-container { left: 16px; right: 16px; }
 }

@@ -21,6 +21,13 @@ export default function Settings({ toast, theme, setTheme, accent, setAccent, no
   const [fontSize, setFontSize] = useLocalStorage('sp_font_size', '16');
   const [fontFamily, setFontFamily] = useLocalStorage('sp_font_family', 'Inter');
   const fileRef = useRef(null);
+  const [storageEstimate, setStorageEstimate] = React.useState(null);
+
+  React.useEffect(() => {
+    if (navigator.storage?.estimate) {
+      navigator.storage.estimate().then(setStorageEstimate).catch(() => setStorageEstimate(null));
+    }
+  }, []);
 
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
@@ -42,6 +49,9 @@ export default function Settings({ toast, theme, setTheme, accent, setAccent, no
         if (k.startsWith('sp_')) keys.push(k);
       }
       keys.forEach(k => localStorage.removeItem(k));
+      if (indexedDB && window.confirm('Also delete locally stored document files?')) {
+        indexedDB.deleteDatabase('studyflow_documents');
+      }
       toast?.success('All data cleared. Refreshing...');
       setTimeout(() => window.location.reload(), 1500);
     }
@@ -133,6 +143,12 @@ export default function Settings({ toast, theme, setTheme, accent, setAccent, no
       {/* Data Management */}
       <div className="card settings-section">
         <h3>Data Management</h3>
+        {storageEstimate && (
+          <div className="settings-row">
+            <label>Approximate Browser Storage</label>
+            <span>{(storageEstimate.usage / 1024 / 1024).toFixed(1)} MB used of {(storageEstimate.quota / 1024 / 1024).toFixed(0)} MB available</span>
+          </div>
+        )}
         <div className="settings-row">
           <label>Export/Import</label>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

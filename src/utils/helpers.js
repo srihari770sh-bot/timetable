@@ -26,6 +26,11 @@ export function importData(file) {
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target.result);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new Error('Backup must contain a JSON object');
+        }
+        const invalidKey = Object.keys(data).find(key => !key.startsWith('sp_'));
+        if (invalidKey) throw new Error(`Invalid backup key: ${invalidKey}`);
         Object.entries(data).forEach(([key, value]) => {
           localStorage.setItem(key, JSON.stringify(value));
         });
@@ -64,6 +69,39 @@ export function formatTime(date) {
 // Generate unique ID
 export function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+}
+
+// Activity history helper shared by trackers
+export function logActivity(type, name, options = {}) {
+  try {
+    const raw = localStorage.getItem('sp_activity_history');
+    const history = raw ? JSON.parse(raw) : [];
+    history.unshift({
+      id: generateId(),
+      type,
+      name,
+      previousValue: options.previousValue ?? null,
+      updatedValue: options.updatedValue ?? null,
+      relatedId: options.relatedId ?? null,
+      relatedName: options.relatedName ?? null,
+      timestamp: new Date().toISOString()
+    });
+    localStorage.setItem('sp_activity_history', JSON.stringify(history.slice(0, 500)));
+  } catch {
+    // Activity logging must never block the primary action.
+  }
+}
+
+// Move an item to a tracker-specific Recently Deleted collection
+export function moveToRecentlyDeleted(key, item) {
+  try {
+    const raw = localStorage.getItem(key);
+    const deleted = raw ? JSON.parse(raw) : [];
+    deleted.unshift({ ...item, deletedAt: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(deleted));
+  } catch {
+    throw new Error('Could not update Recently Deleted');
+  }
 }
 
 // Get greeting based on time of day

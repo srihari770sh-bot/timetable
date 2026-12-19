@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { HiOutlinePlus, HiOutlineTrash, HiOutlineCheckCircle, HiOutlineTrophy, HiOutlineArchiveBox } from 'react-icons/hi2';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { generateId } from '../utils/helpers';
+import { generateId, logActivity, moveToRecentlyDeleted } from '../utils/helpers';
 import './Goals.css';
 
 const PERIODS = ['daily', 'weekly', 'monthly', 'yearly'];
@@ -17,6 +17,8 @@ export default function GoalTracker({ toast }) {
   const [title, setTitle] = useState('');
   const [period, setPeriod] = useState('daily');
   const [milestones, setMilestones] = useState('');
+  const [editGoal, setEditGoal] = useState(null);
+  const [recentlyDeleted, setRecentlyDeleted] = useLocalStorage('sp_recently_deleted_goals', []);
 
   const addGoal = () => {
     if (!title.trim()) return;
@@ -26,6 +28,7 @@ export default function GoalTracker({ toast }) {
       createdAt: new Date().toISOString()
     };
     setGoals([...goals, g]);
+    logActivity('Goal Created', g.title, { relatedId: g.id, relatedName: g.title, updatedValue: g.period });
     setTitle(''); setMilestones(''); setShowForm(false);
     toast?.success('Goal added!');
   };
@@ -49,7 +52,12 @@ export default function GoalTracker({ toast }) {
   };
 
   const deleteGoal = (id) => {
+    const goal = goals.find(g => g.id === id);
+    if (!goal || !window.confirm(`Move "${goal.title}" to Recently Deleted?`)) return;
+    moveToRecentlyDeleted('sp_recently_deleted_goals', goal);
+    setRecentlyDeleted(JSON.parse(localStorage.getItem('sp_recently_deleted_goals') || '[]'));
     setGoals(goals.filter(g => g.id !== id));
+    logActivity('Goal Deleted', goal.title, { relatedId: goal.id, relatedName: goal.title });
     toast?.info('Goal removed');
   };
 
@@ -71,8 +79,36 @@ export default function GoalTracker({ toast }) {
   };
 
   const deleteArchivedGoal = (id) => {
+    if (!window.confirm('Permanently delete this archived goal?')) return;
     setArchivedGoals(archivedGoals.filter(g => g.id !== id));
     toast?.info('Archived goal deleted');
+  };
+
+  const saveGoalEdit = () => {
+    if (!editGoal?.title?.trim()) return;
+    setGoals(goals.map(g => g.id === editGoal.id ? {
+      ...g,
+      title: editGoal.title.trim(),
+      period: editGoal.period,
+      milestones: (editGoal.milestonesText || '').split('\n').filter(Boolean).map((text, i) => ({
+        id: i,
+        text: text.trim(),
+        done: g.milestones?.find(m => m.text === text.trim())?.done || false
+      }))
+    } : g));
+    logActivity('Goal Updated', editGoal.title, { relatedId: editGoal.id, relatedName: editGoal.title, updatedValue: editGoal.period });
+    setEditGoal(null);
+    toast?.success('Goal updated');
+  };
+
+  const restoreDeletedGoal = (id) => {
+    const goal = recentlyDeleted.find(g => g.id === id);
+    if (!goal) return;
+    const { deletedAt, ...restored } = goal;
+    setGoals([...goals, restored]);
+    setRecentlyDeleted(recentlyDeleted.filter(g => g.id !== id));
+    logActivity('Goal Updated', restored.title, { relatedId: restored.id, relatedName: restored.title, updatedValue: 'Restored' });
+    toast?.success('Goal restored');
   };
 
   const filtered = goals.filter(g => g.period === activePeriod);
@@ -164,6 +200,7 @@ export default function GoalTracker({ toast }) {
                         <HiOutlineArchiveBox />
                       </button>
                     )}
+                    <button className="btn btn-secondary btn-sm" onClick={() => setEditGoal({ ...g, milestonesText: g.milestones?.map(m => m.text).join('\n') || '' })}>Edit</button>
                     <button className="btn btn-icon" onClick={() => deleteGoal(g.id)}><HiOutlineTrash /></button>
                   </div>
                 </div>
@@ -216,6 +253,46 @@ export default function GoalTracker({ toast }) {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {recentlyDeleted.length > 0 && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3>Recently Deleted</h3>
+              {recentlyDeleted.map(goal => (
+                <div key={goal.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border)', padding: '10px 0' }}>
+                  <strong>{goal.title}</strong>
+                  <button className="btn btn-secondary btn-sm" onClick={() => restoreDeletedGoal(goal.id)}>Restore</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {editGoal && (
+            <div className="modal-overlay" onClick={() => setEditGoal(null)}>
+              <div className="modal animate-scale-in" onClick={e => e.stopPropagation()}>
+                <div className="modal-header"><h2>Edit Goal</h2></div>
+                <div className="modal-body">
+                  <div className="form-group" style={{ marginBottom: 12 }}>
+                    <label>Goal name</label>
+                    <input value={editGoal.title} onChange={e => setEditGoal({ ...editGoal, title: e.target.value })} />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 12 }}>
+                    <label>Period</label>
+                    <select value={editGoal.period} onChange={e => setEditGoal({ ...editGoal, period: e.target.value })}>
+                      {PERIODS.map(p => <option key={p} value={p}>{PERIOD_LABELS[p]}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Milestones</label>
+                    <textarea rows={4} value={editGoal.milestonesText} onChange={e => setEditGoal({ ...editGoal, milestonesText: e.target.value })} />
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button className="btn btn-secondary" onClick={() => setEditGoal(null)}>Cancel</button>
+                  <button className="btn btn-primary" onClick={saveGoalEdit}>Save Changes</button>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -3,6 +3,8 @@ import { HiOutlinePlus, HiOutlineTrash, HiOutlinePencil, HiOutlineDocumentDuplic
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { generateId, DAYS_OF_WEEK, SUBJECT_COLORS } from '../utils/helpers';
 import './WeeklyTimetable.css';
+import { exportObjectListPdf } from '../utils/pdf';
+import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 
 const defaultSlots = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
 
@@ -87,6 +89,7 @@ export default function WeeklyTimetable({ toast }) {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-secondary" onClick={clearAll}><HiOutlineTrash /> Clear</button>
+          <button className="btn btn-secondary" onClick={() => exportObjectListPdf('Weekly Timetable', Object.entries(timetable).map(([key, value]) => `${key}: ${value.subject || value.type || 'Block'}`), 'weekly-timetable.pdf')}><HiOutlineArrowDownTray /> Export PDF</button>
         </div>
       </div>
 

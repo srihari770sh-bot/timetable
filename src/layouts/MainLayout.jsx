@@ -5,7 +5,7 @@ import {
   HiOutlineCalendar, HiOutlineClipboardDocumentList, HiOutlineFlag,
   HiOutlineSparkles, HiOutlineClock, HiOutlineAcademicCap, HiOutlineDocumentText,
   HiOutlineChartBarSquare, HiOutlineCog6Tooth, HiOutlineQuestionMarkCircle,
-  HiOutlineMagnifyingGlass, HiOutlineBell, HiOutlineBars3,
+  HiOutlineMagnifyingGlass, HiOutlineBell, HiOutlineBars3, HiOutlineFolder,
   HiChevronLeft, HiChevronRight, HiOutlineTrash, HiOutlineCheckCircle
 } from 'react-icons/hi2';
 import { HiFire } from 'react-icons/hi2';
@@ -42,6 +42,7 @@ const navSections = [
     items: [
       { path: '/timer', icon: HiOutlineClock, label: 'Study Timer' },
       { path: '/notes', icon: HiOutlineDocumentText, label: 'Notes' },
+      { path: '/documents', icon: HiOutlineFolder, label: 'Document Organizer' },
       { path: '/analytics', icon: HiOutlineChartBarSquare, label: 'Analytics' },
     ]
   },
@@ -102,7 +103,7 @@ export default function MainLayout({ children, userName, userAvatar, streak, not
       {/* Sidebar */}
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
-          <img src="/logo.png" className="sidebar-logo" alt="StudyFlow" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} className="sidebar-logo" alt="StudyFlow" />
           <span className="sidebar-brand">StudyFlow</span>
         </div>
 

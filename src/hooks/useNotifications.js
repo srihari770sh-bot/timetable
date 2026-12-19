@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+const logoUrl = `${import.meta.env.BASE_URL}logo.png`;
+
 /**
  * Custom hook for managing notifications with browser Notification API.
  * Stores notification history in localStorage.
@@ -39,8 +41,8 @@ export function useNotifications() {
       try {
         new Notification(title, {
           body,
-          icon: '/logo.png',
-          badge: '/logo.png',
+          icon: logoUrl,
+          badge: logoUrl,
         });
       } catch { /* silent fail for unsupported environments */ }
     }
@@ -54,8 +56,8 @@ export function useNotifications() {
       try {
         new Notification("Test Notification", {
           body: "Your notifications are working correctly!",
-          icon: "/logo.png",
-          badge: "/logo.png",
+          icon: logoUrl,
+          badge: logoUrl,
         });
         addNotification("System check", "Test notification sent successfully");
       } catch (e) {
@@ -107,7 +109,7 @@ export function useNotifications() {
                     try {
                       new Notification(`⏰ Reminder: ${task.title}`, {
                         body: 'This task is coming up!',
-                        icon: '/logo.png'
+                        icon: logoUrl
                       });
                     } catch (e) {}
                   }
@@ -130,7 +132,7 @@ export function useNotifications() {
               const reminderId = `a-${a.id}`;
               if (remindAt <= now && !newNotified.includes(reminderId)) {
                  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                    try { new Notification(`⏰ Assignment Reminder: ${a.title}`, {icon: '/logo.png'}); } catch(e){}
+                    try { new Notification(`⏰ Assignment Reminder: ${a.title}`, {icon: logoUrl}); } catch(e){}
                  }
                  addNotification(`⏰ Reminder: ${a.title}`, `Assignment due soon!`);
                  newNotified.push(reminderId);

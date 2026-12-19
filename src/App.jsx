@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import useToast from './hooks/useToast';
 import useNotifications from './hooks/useNotifications';
@@ -21,6 +21,7 @@ import ExamPlanner from './pages/ExamPlanner';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import Help from './pages/Help';
+import DocumentOrganizer from './pages/DocumentOrganizer';
 
 // Styles
 import './styles/index.css';
@@ -107,6 +108,7 @@ function AppContent() {
           <Route path="/habits" element={<HabitTracker toast={toast} />} />
           <Route path="/timer" element={<StudyTimer toast={toast} />} />
           <Route path="/notes" element={<Notes toast={toast} />} />
+          <Route path="/documents" element={<DocumentOrganizer toast={toast} />} />
           <Route path="/exam-planner" element={<ExamPlanner toast={toast} />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/settings" element={<Settings toast={toast} notif={notif} theme={theme} setTheme={setTheme} accent={accent} setAccent={setAccent} />} />
@@ -118,9 +120,10 @@ function AppContent() {
 }
 
 export default function App() {
+  const Router = import.meta.env.BASE_URL === '/timetable/' ? HashRouter : BrowserRouter;
   return (
-    <BrowserRouter>
+    <Router>
       <AppContent />
-    </BrowserRouter>
+    </Router>
   );
 }

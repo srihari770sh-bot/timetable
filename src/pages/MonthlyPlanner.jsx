@@ -3,6 +3,8 @@ import { HiOutlinePlus, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineXM
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { generateId, getDaysInMonth, getFirstDayOfMonth, isSameDay } from '../utils/helpers';
 import './MonthlyPlanner.css';
+import { exportObjectListPdf } from '../utils/pdf';
+import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -52,8 +54,11 @@ export default function MonthlyPlanner({ toast }) {
   return (
     <div className="monthly-page">
       <div className="page-header">
-        <h1 className="page-title">Monthly Planner</h1>
-        <p className="page-subtitle">Bird's eye view of your month</p>
+        <div>
+          <h1 className="page-title">Monthly Planner</h1>
+          <p className="page-subtitle">Bird's eye view of your month</p>
+        </div>
+        <button className="btn btn-secondary" onClick={() => exportObjectListPdf(`Monthly Planner — ${MONTHS[month]} ${year}`, events.filter(e => e.date.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).map(e => `${e.date} — ${e.title}`), `monthly-planner-${year}-${month + 1}.pdf`)}><HiOutlineArrowDownTray /> Export PDF</button>
       </div>
 
       <div className="month-nav card">

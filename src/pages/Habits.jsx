@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { HiOutlinePlus, HiOutlineTrash, HiOutlineXMark } from 'react-icons/hi2';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { generateId } from '../utils/helpers';
+import { generateId, logActivity } from '../utils/helpers';
 import './Habits.css';
 
 const DEFAULT_HABITS = [
@@ -25,23 +25,36 @@ export default function HabitTracker({ toast }) {
   const [viewMonth, setViewMonth] = useState(() => {
     const d = new Date(); return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}`;
   });
+  const [editHabit, setEditHabit] = useState(null);
 
   const today = new Date().toISOString().split('T')[0];
 
   const toggleHabit = (habitId) => {
     const key = `${today}-${habitId}`;
-    setLog({ ...log, [key]: !log[key] });
+    const next = !log[key];
+    setLog({ ...log, [key]: next });
+    const habit = habits.find(h => h.id === habitId);
+    logActivity(next ? 'Habit Completed' : 'Habit Missed', habit?.name || 'Habit', {
+      relatedId: habitId,
+      relatedName: habit?.name,
+      updatedValue: next ? 'Completed' : 'Missed'
+    });
   };
 
   const addHabit = () => {
     if (!newName.trim()) return;
-    setHabits([...habits, { id: generateId(), name: newName.trim(), icon: newIcon, unit: newUnit, custom: true }]);
+    const habit = { id: generateId(), name: newName.trim(), icon: newIcon, unit: newUnit, custom: true };
+    setHabits([...habits, habit]);
+    logActivity('Habit Completed', habit.name, { relatedId: habit.id, relatedName: habit.name, updatedValue: 'Created' });
     setNewName(''); setNewIcon('⭐'); setNewUnit(''); setShowAdd(false);
     toast?.success('Habit added!');
   };
 
   const deleteHabit = (id) => {
+    const habit = habits.find(h => h.id === id);
+    if (!habit || !window.confirm(`Delete "${habit.name}"?`)) return;
     setHabits(habits.filter(h => h.id !== id));
+    logActivity('Habit Missed', habit.name, { relatedId: habit.id, relatedName: habit.name, updatedValue: 'Deleted' });
     toast?.info('Habit removed');
   };
 
@@ -65,6 +78,14 @@ export default function HabitTracker({ toast }) {
     const count = habits.filter(h => log[`${ds}-${h.id}`]).length;
     return { day: i + 1, count, date: ds };
   });
+
+  const saveHabitEdit = () => {
+    if (!editHabit?.name?.trim()) return;
+    setHabits(habits.map(h => h.id === editHabit.id ? { ...h, name: editHabit.name.trim(), icon: editHabit.icon, unit: editHabit.unit } : h));
+    logActivity('Habit Completed', editHabit.name, { relatedId: editHabit.id, relatedName: editHabit.name, updatedValue: 'Edited' });
+    setEditHabit(null);
+    toast?.success('Habit updated');
+  };
 
   return (
     <div className="habits-page">
@@ -103,9 +124,12 @@ export default function HabitTracker({ toast }) {
               </div>
               {streak > 0 && <div className="habit-streak">🔥 {streak}</div>}
               {h.custom && (
-                <button className="btn btn-icon habit-del" onClick={(e) => { e.stopPropagation(); deleteHabit(h.id); }}>
-                  <HiOutlineTrash />
-                </button>
+                <>
+                  <button className="btn btn-icon habit-del" title="Edit" onClick={(e) => { e.stopPropagation(); setEditHabit({ ...h }); }}>✎</button>
+                  <button className="btn btn-icon habit-del" onClick={(e) => { e.stopPropagation(); deleteHabit(h.id); }}>
+                    <HiOutlineTrash />
+                  </button>
+                </>
               )}
               <div className={`habit-check ${done ? 'checked' : ''}`}>✓</div>
             </div>
@@ -135,6 +159,23 @@ export default function HabitTracker({ toast }) {
           })}
         </div>
       </div>
+
+      {editHabit && (
+        <div className="modal-overlay" onClick={() => setEditHabit(null)}>
+          <div className="modal animate-scale-in" onClick={e => e.stopPropagation()}>
+            <div className="modal-header"><h2>Edit Habit</h2></div>
+            <div className="modal-body" style={{ display: 'flex', gap: 10 }}>
+              <input value={editHabit.icon} onChange={e => setEditHabit({ ...editHabit, icon: e.target.value })} style={{ width: 60 }} />
+              <input value={editHabit.name} onChange={e => setEditHabit({ ...editHabit, name: e.target.value })} style={{ flex: 1 }} />
+              <input value={editHabit.unit || ''} onChange={e => setEditHabit({ ...editHabit, unit: e.target.value })} />
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setEditHabit(null)}>Cancel</button>
+              <button className="btn btn-primary" onClick={saveHabitEdit}>Save Changes</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

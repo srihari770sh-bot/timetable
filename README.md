@@ -1,16 +1,20 @@
-# React + Vite
+# StudyFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+StudyFlow is a student productivity planner for organizing tasks, assignments, goals, habits, notes, timetables, and documents.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+```
 
-## React Compiler
+Create a production build with `npm run build`. To serve the Express production server, use `npm start`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Deploy to GitHub Pages
 
-## Expanding the Oxlint configuration
+Pushing to `main` builds and deploys the site to GitHub Pages through `.github/workflows/deploy.yml`. The repository's Pages source must be set to **GitHub Actions** in **Settings → Pages**.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The published site is expected at <https://srihari770sh-bot.github.io/timetable/>.
+
+Documents and planner data are stored locally in the user's browser; they are not uploaded to a server.

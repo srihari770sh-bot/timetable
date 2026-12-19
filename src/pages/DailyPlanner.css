@@ -51,6 +51,10 @@
 .timeline-actions .btn-icon { color: var(--text-tertiary); font-size: 18px; }
 .timeline-actions .btn-icon:hover { color: var(--accent); }
 .timeline-actions .btn-icon.active { color: var(--success); }
+.task-more-wrap { position: relative; }
+.task-more-menu { position: absolute; z-index: 20; right: 0; top: calc(100% + 4px); min-width: 165px; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.task-more-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; color: var(--text-primary); background: transparent; border: 0; border-radius: var(--radius-sm); text-align: left; cursor: pointer; white-space: nowrap; }
+.task-more-menu button:hover { background: var(--bg-hover); }
 
 @media (max-width: 480px) {
   .timeline-item { flex-wrap: wrap; gap: 8px; }
