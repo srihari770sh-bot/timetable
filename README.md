@@ -11,10 +11,10 @@ npm run dev
 
 Create a production build with `npm run build`. To serve the Express production server, use `npm start`.
 
-## Deploy to Netlify
+## Deploy to GitHub Pages
 
-Import the GitHub repository into Netlify and use the `main` branch. The build command is `npm run build`, and the publish directory is `dist`; these settings are also in `netlify.toml`.
+Pushing to `main` builds and deploys the site through `.github/workflows/deploy.yml`. In the repository's **Settings → Pages**, choose **GitHub Actions** as the deployment source. The workflow may need to be rerun after Pages is enabled.
 
-The SPA fallback in `public/_redirects` keeps client-side routes working when opened or refreshed directly.
+The published site URL is <https://srihari770sh-bot.github.io/timetable/>.
 
 Documents and planner data are stored locally in the user's browser; they are not uploaded to a server.
